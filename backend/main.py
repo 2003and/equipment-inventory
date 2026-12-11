@@ -18,6 +18,7 @@ from psycopg import errors, sql
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+import requests
 
 app = FastAPI(title="Equipment Inventory")
 photos_dir = Path(os.environ.get("PHOTO_DIR", "/data/photos"))
@@ -163,42 +164,17 @@ def open_meteo_json(url, params):
 
 @app.get("/api/weather")
 def weather(
-    city: Annotated[str, Query(min_length=2, max_length=200)],
-    country_code: Annotated[str, Query(alias="countryCode", pattern=r"^[A-Za-z]{2}$")],
+    # city: Annotated[str, Query(min_length=2, max_length=200)],
+    # country_code: Annotated[str, Query(alias="countryCode", pattern=r"^[A-Za-z]{2}$")],
 ):
-    city = city.strip()
-    if len(city) < 2:
-        raise HTTPException(422, "Enter a city name with at least two characters.")
-    country_code = country_code.upper()
-    places = open_meteo_json("https://geocoding-api.open-meteo.com/v1/search", {
-        "name": city,
-        "countryCode": country_code,
-        "count": 1,
-        "language": "en",
-    })
-    try:
-        matches = places.get("results", [])
-        if matches == []:
-            raise HTTPException(404, "No matching city found. Check the city and country code.")
-        place = matches[0]
-        latitude, longitude = place["latitude"], place["longitude"]
-        location = f"{place['name']}, {place.get('country') or country_code}"
-    except (KeyError, TypeError) as error:
-        raise HTTPException(502, "The weather service returned an invalid location.") from error
+    accessKey = 'c4f6c385-b406-46c1-b77e-0713a41438d7';
 
-    forecast = open_meteo_json("https://api.open-meteo.com/v1/forecast", {
-        "latitude": latitude,
-        "longitude": longitude,
-        "current": "temperature_2m",
-        "temperature_unit": "celsius",
-    })
-    try:
-        temperature = forecast["current"]["temperature_2m"]
-        if type(temperature) not in (int, float) or not math.isfinite(temperature):
-            raise ValueError("Invalid temperature")
-    except (KeyError, TypeError, ValueError) as error:
-        raise HTTPException(502, "Current temperature is unavailable. Try again.") from error
-    return {"location": location, "temperature": temperature, "unit": "°C"}
+    headers = {
+        'X-Yandex-Weather-Key': accessKey
+    };
+    response_raw = requests.get('https://api.weather.yandex.ru/v2/forecast?lat=52.37125&lon=4.89388', headers=headers)
+    response = response_raw.json()["fact"]
+    return {"temperature":response["temp"], "feels_like":response["feels_like"], "unit": "°C"}
 
 
 @app.get("/api/equipment")

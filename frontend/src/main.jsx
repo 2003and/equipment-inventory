@@ -2,8 +2,6 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 
-const YANDEX_WEATHER_KEY = "c4f6c385-b406-46c1-b77e-0713a41438d7"; // Ваш ключ из кабинета разработчика
-
 async function api(path, options = {}) {
   const request = { ...options };
   if (request.body && !(request.body instanceof FormData)) {
@@ -59,43 +57,31 @@ const photoPath = (id) => `/api/photos/${id}`;
 const dash = "—";
 
 
-export function RostovWeather() {
-  const [temp, setTemp] = useState(null);
-  const [error, setError] = useState(null);
+function WeatherReading() {
+  const state = useData((signal) => fetchWeather(signal));
+  return <DataState state={state}>{({ location, temperature, unit }) => (
+    <p role="status">{location} · <strong>{temperature} {unit}</strong></p>
+  )}</DataState>;
+}
 
-  useEffect(() => {
-    const query = `
-      query {
-        weatherByPoint(request: { lat: 47.2357, lon: 39.7015 }) {
-          now {
-            temperature
-          }
-        }
-      }
-    `;
+async function fetchWeather(signal) {
+  return api("/weather", { signal });
+}
 
-    fetch('https://api.weather.yandex.ru/graphql/query', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Yandex-Weather-Key': YANDEX_WEATHER_KEY,
-      },
-      body: JSON.stringify({ query }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`Ошибка HTTP: ${res.status}`);
-        return res.json();
-      })
-      .then((json) => {
-        setTemp(json.data.weatherByPoint.now.temperature);
-      })
-      .catch((err) => setError(err.message));
-  }, []);
+function WeatherCard() {
 
-  if (error) return <div>Ошибка: {error}</div>;
-  if (temp === null) return <div>Загрузка погоды...</div>;
-
-  return <div>Температура в Ростове-на-Дону: {temp}°C</div>;
+  const [request, setRequest] = useState(null);
+  const state = useData(
+    (signal) =>
+    fetchWeather(signal)
+  )
+  return <section className="panel section" aria-labelledby="outdoor-temperature">
+  <DataState state={state}>
+        {({temperature, feels_like, unit }) => (
+          <p><strong>Температура в Ростове-на-Дону: {temperature} {unit} ; Ощущается как: {feels_like} {unit}</strong></p>
+        )}
+      </DataState>
+  </section>;
 }
 
 function Dashboard() {
@@ -109,9 +95,7 @@ function Dashboard() {
         </a>
       )}
     </div>}</DataState>
-    {
-    RostovWeather()
-    }
+    <WeatherCard />
   </>;
 }
 
