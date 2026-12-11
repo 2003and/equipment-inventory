@@ -1,12 +1,17 @@
 import io
+import json
 import logging
+import math
 import os
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.error import URLError
+from urllib.parse import urlencode
+from urllib.request import urlopen
 from uuid import uuid4
 
 import psycopg
-from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from PIL import Image
 from psycopg import errors, sql
@@ -140,6 +145,62 @@ def dashboard():
         """).fetchone()
 
 
+def open_meteo_json(url, params):
+    try:
+        with urlopen(f"{url}?{urlencode(params)}", timeout=5) as response:
+            data = json.load(response)
+    except (OSError, ValueError) as error:
+        timed_out = isinstance(error, TimeoutError) or (
+            isinstance(error, URLError) and isinstance(error.reason, TimeoutError)
+        )
+        if timed_out:
+            raise HTTPException(504, "The weather service timed out. Try again.") from error
+        raise HTTPException(502, "The weather service is temporarily unavailable.") from error
+    if not isinstance(data, dict):
+        raise HTTPException(502, "The weather service returned an invalid response.")
+    return data
+
+
+@app.get("/api/weather")
+def weather(
+    city: Annotated[str, Query(min_length=2, max_length=200)],
+    country_code: Annotated[str, Query(alias="countryCode", pattern=r"^[A-Za-z]{2}$")],
+):
+    city = city.strip()
+    if len(city) < 2:
+        raise HTTPException(422, "Enter a city name with at least two characters.")
+    country_code = country_code.upper()
+    places = open_meteo_json("https://geocoding-api.open-meteo.com/v1/search", {
+        "name": city,
+        "countryCode": country_code,
+        "count": 1,
+        "language": "en",
+    })
+    try:
+        matches = places.get("results", [])
+        if matches == []:
+            raise HTTPException(404, "No matching city found. Check the city and country code.")
+        place = matches[0]
+        latitude, longitude = place["latitude"], place["longitude"]
+        location = f"{place['name']}, {place.get('country') or country_code}"
+    except (KeyError, TypeError) as error:
+        raise HTTPException(502, "The weather service returned an invalid location.") from error
+
+    forecast = open_meteo_json("https://api.open-meteo.com/v1/forecast", {
+        "latitude": latitude,
+        "longitude": longitude,
+        "current": "temperature_2m",
+        "temperature_unit": "celsius",
+    })
+    try:
+        temperature = forecast["current"]["temperature_2m"]
+        if type(temperature) not in (int, float) or not math.isfinite(temperature):
+            raise ValueError("Invalid temperature")
+    except (KeyError, TypeError, ValueError) as error:
+        raise HTTPException(502, "Current temperature is unavailable. Try again.") from error
+    return {"location": location, "temperature": temperature, "unit": "°C"}
+
+
 @app.get("/api/equipment")
 def inventory(
     q: str = "",
@@ -190,7 +251,7 @@ def create_equipment(data: Annotated[str, Form()], photos: Annotated[list[Upload
 @app.get("/api/equipment/{item_id}")
 def equipment_detail(item_id: int):
     with connect() as conn:
-        # conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         result = item(conn, item_id)
         result["photos"] = conn.execute(
             f"SELECT {photo_metadata} FROM equipment_photos WHERE equipment_id = %s ORDER BY id", (item_id,)
