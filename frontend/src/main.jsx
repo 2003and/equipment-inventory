@@ -39,7 +39,7 @@ function ErrorMessage({ error }) {
 }
 
 function DataState({ state, children }) {
-  if (state.loading) return <p role="status">Loading…</p>;
+  if (state.loading) return <p role="status">Загрузка…</p>;
   if (state.error) return <ErrorMessage error={state.error} />;
   return children(state.data);
 }
@@ -49,7 +49,7 @@ function Heading({ title, children }) {
 }
 
 function Badge({ condition }) {
-  return <span className={`badge ${condition}`}>{condition === "working" ? "Working" : "Broken"}</span>;
+  return <span className={`badge ${condition}`}>{condition === "working" ? "Рабочее" : "Нерабочее"}</span>;
 }
 
 const equipmentPath = (id) => `/equipment/${id}`;
@@ -87,9 +87,9 @@ function WeatherCard() {
 function Dashboard() {
   const state = useData((signal) => api("/dashboard", { signal }), "dashboard");
   return <>
-    <Heading title="Dashboard"><a className="button primary" href="/equipment/new">Add equipment</a></Heading>
+    <Heading title="Главная"><a className="button primary" href="/equipment/new">Добавить оборудование</a></Heading>
     <DataState state={state}>{(counts) => <div className="stats">
-      {[["total", "Total equipment"], ["working", "Working"], ["broken", "Broken"]].map(([key, label]) =>
+      {[["total", "Всего оборудования"], ["working", "Рабочего оборудования"], ["broken", "Нерабочего оборудования"]].map(([key, label]) =>
         <a className={`stat ${key}`} key={key} href={key === "total" ? "/equipment" : `/equipment?condition=${key}`}>
           <span>{label}</span><strong>{counts[key].toLocaleString()}</strong><span className="stat-arrow" aria-hidden="true">↗</span>
         </a>
@@ -124,28 +124,28 @@ function Inventory() {
   const change = (event) => changeFilters({ ...filters, [event.target.name]: event.target.value });
 
   return <>
-    <Heading title="Equipment"><a className="button primary" href="/equipment/new">Add equipment</a></Heading>
-    <section className="panel filters" aria-label="Inventory filters">
-      <label className="search">Search<input name="q" placeholder="Name or part number" value={filters.q || ""} onChange={change} /></label>
-      <label>Location<select name="location_id" value={filters.location_id || ""} onChange={change}>
-        <option value="">All locations</option><ListOptions entries={lists.data?.[0] || []} />
+    <Heading title="Оборудование"><a className="button primary" href="/equipment/new">Добавить оборудование</a></Heading>
+    <section className="panel filters" aria-label="Фильтры оборудования:">
+      <label className="search">Поиск<input name="q" placeholder="Инвентарный номер" value={filters.q || ""} onChange={change} /></label>
+      <label>Местонахождение<select name="location_id" value={filters.location_id || ""} onChange={change}>
+        <option value="">Все местонахождения</option><ListOptions entries={lists.data?.[0] || []} />
       </select></label>
-      <label>Employee<select name="employee_id" value={filters.employee_id || ""} onChange={change}>
-        <option value="">All employees</option><ListOptions entries={lists.data?.[1] || []} />
+      <label>Сотрудник<select name="employee_id" value={filters.employee_id || ""} onChange={change}>
+        <option value="">Все сотрудники</option><ListOptions entries={lists.data?.[1] || []} />
       </select></label>
-      <label>Condition<select name="condition" value={filters.condition || ""} onChange={change}>
-        <option value="">All conditions</option><option value="working">Working</option><option value="broken">Broken</option>
+      <label>Состояние<select name="condition" value={filters.condition || ""} onChange={change}>
+        <option value="">Все состояния</option><option value="working">Рабочее</option><option value="broken">Нерабочее</option>
       </select></label>
-      <label>Photos<select name="has_photos" value={filters.has_photos || ""} onChange={change}>
-        <option value="">Any</option><option value="true">Has photos</option><option value="false">No photos</option>
+      <label>Фотографии<select name="has_photos" value={filters.has_photos || ""} onChange={change}>
+        <option value="">Любое</option><option value="true">Есть фотографии</option><option value="false">Нет фотографий</option>
       </select></label>
-      {query && <button className="button" onClick={() => changeFilters({})}>Clear filters</button>}
+      {query && <button className="button" onClick={() => changeFilters({})}>Очистить фильтры</button>}
     </section>
     <ErrorMessage error={lists.error} />
     <DataState state={results}>{(rows) => <div className="panel table-wrap">
       {rows.length ? <table>
-        <caption>{rows.length} {rows.length === 1 ? "item" : "items"}</caption>
-        <thead><tr><th>Equipment</th><th>Part number</th><th>Location</th><th>Employee</th><th>Condition</th></tr></thead>
+        <caption>{rows.length} {rows.length === 1 ? "шт." : "шт."}</caption>
+        <thead><tr><th>Оборудование</th><th>Инвентарный номер</th><th>Местонахождение</th><th>Сотрудник</th><th>Состояние</th></tr></thead>
         <tbody>{rows.map((entry) => <tr key={entry.id}>
           <td><a className="item-link" href={equipmentPath(entry.id)}>
             {entry.photo_id && <img className="thumb" src={photoPath(entry.photo_id)} alt="" loading="lazy" />}
@@ -154,7 +154,7 @@ function Inventory() {
           <td>{entry.part_number || dash}</td><td>{entry.location || dash}</td><td>{entry.employee || dash}</td>
           <td><Badge condition={entry.condition} /></td>
         </tr>)}</tbody>
-      </table> : <p className="empty">{query ? "No equipment matches these filters." : "No equipment has been added yet."}</p>}
+      </table> : <p className="empty">{query ? "Никакое оборудование не соответствует фильтру." : "Никакого оборудования ещё не было добавлено."}</p>}
     </div>}</DataState>
   </>;
 }
@@ -194,23 +194,23 @@ function EquipmentForm({ existing, lists }) {
 
   return <form className="panel edit-form" onSubmit={submit}>
     <fieldset disabled={busy}>
-      <label>Equipment name<input name="name" required maxLength={200} defaultValue={existing?.name} /></label>
-      <label>Part number<input name="part_number" maxLength={200} defaultValue={existing?.part_number || ""} /></label>
-      <label>Location<select name="location_id" defaultValue={existing?.location_id || ""}>
-        <option value="">No location</option><ListOptions entries={lists[0]} />
+      <label>Название оборудования<input name="name" required maxLength={200} defaultValue={existing?.name} /></label>
+      <label>Инвентарный номер<input name="part_number" maxLength={200} defaultValue={existing?.part_number || ""} /></label>
+      <label>Местонахождение<select name="location_id" defaultValue={existing?.location_id || ""}>
+        <option value="">Нет местонахождения</option><ListOptions entries={lists[0]} />
       </select></label>
-      <label>Assigned employee<select name="employee_id" defaultValue={existing?.employee_id || ""}>
-        <option value="">Unassigned</option><ListOptions entries={lists[1]} />
+      <label>Ответственный сотрудник<select name="employee_id" defaultValue={existing?.employee_id || ""}>
+        <option value="">Не назначен</option><ListOptions entries={lists[1]} />
       </select></label>
-      <label>Condition<select name="condition" defaultValue={existing?.condition || "working"}>
-        <option value="working">Working</option><option value="broken">Broken</option>
+      <label>Состояние<select name="condition" defaultValue={existing?.condition || "working"}>
+        <option value="working">Рабочее</option><option value="broken">Нерабочее</option>
       </select></label>
       {!existing && <label>Photos<input type="file" name="photos" multiple accept="image/jpeg,image/png,image/webp,image/gif" />
-        <small>Up to 10 photos, 10 MiB each.</small></label>}
+        <small>До 10 фото, 10 MiB каждая.</small></label>}
     </fieldset>
     <ErrorMessage error={error} />
     <div className="actions">
-      <button className="button primary" disabled={busy}>{busy ? "Saving…" : "Save equipment"}</button>
+      <button className="button primary" disabled={busy}>{busy ? "Сохраняем…" : "Сохранить оборудование"}</button>
       <a className="button" href={existing ? equipmentPath(existing.id) : "/equipment"}>Cancel</a>
     </div>
   </form>;
@@ -222,18 +222,18 @@ function Editor({ id }) {
     id ? api(equipmentPath(id), { signal }) : Promise.resolve(null),
   ]), id || "new");
   return <>
-    <a className="back" href={id ? equipmentPath(id) : "/equipment"}>← {id ? "Equipment details" : "Equipment"}</a>
-    <Heading title={id ? "Edit equipment" : "Add equipment"} />
+    <a className="back" href={id ? equipmentPath(id) : "/equipment"}>← {id ? "Детали об оборудовании" : "Оборудование"}</a>
+    <Heading title={id ? "Редактировать оборудование" : "Добавить оборудование"} />
     <DataState state={state}>{([lists, existing]) => <EquipmentForm lists={lists} existing={existing} />}</DataState>
   </>;
 }
 
 const eventLabels = {
-  bought: "Bought", moved: "Moved", assigned: "Assigned", unassigned: "Unassigned",
-  broken: "Marked broken", fixed: "Marked working", details_changed: "Details changed",
-  photo_added: "Photo added", photo_deleted: "Photo deleted",
+  bought: "Куплено", moved: "Перемещено", assigned: "Назначен ответственный сотрудник", unassigned: "Снято назначение с ответственного сотрудника",
+  broken: "Помечено нерабочим", fixed: "Помечено рабочим", details_changed: "Детали изменены",
+  photo_added: "Фото добавлено", photo_deleted: "Фото удалено",
 };
-const fieldLabels = { name: "Name", part_number: "Part number", location: "Location", employee: "Employee", condition: "Condition" };
+const fieldLabels = { name: "Название", part_number: "Серийный номер", location: "Местонахождение", employee: "Сотрудник", condition: "Состояние" };
 
 function valueLabel(value) {
   return (value && typeof value === "object" ? value.name : value) || dash;
@@ -274,26 +274,26 @@ function Details({ id }) {
   return <>
     <a className="back" href="/equipment">← Equipment</a>
     <DataState state={state}>{(entry) => <>
-      <Heading title={entry.name}><a className="button primary" href={`${path}/edit`}>Edit equipment</a></Heading>
+      <Heading title={entry.name}><a className="button primary" href={`${path}/edit`}>Редактировать оборудование</a></Heading>
       <ErrorMessage error={error} />
       <div className="details-grid">
         <section className="panel section">
-          <h2>Equipment details</h2>
+          <h2>Детали об оборудовании</h2>
           <dl>
-            <div><dt>Item ID</dt><dd>#{entry.id}</dd></div>
-            <div><dt>Part number</dt><dd>{entry.part_number || dash}</dd></div>
-            <div><dt>Location</dt><dd>{entry.location || dash}</dd></div>
-            <div><dt>Assigned employee</dt><dd>{entry.employee || dash}</dd></div>
-            <div><dt>Condition</dt><dd><Badge condition={entry.condition} /></dd></div>
+            <div><dt>ID оборудования</dt><dd>#{entry.id}</dd></div>
+            <div><dt>Инвентарный номер</dt><dd>{entry.part_number || dash}</dd></div>
+            <div><dt>Местонахождение</dt><dd>{entry.location || dash}</dd></div>
+            <div><dt>Ответственный сотрудник</dt><dd>{entry.employee || dash}</dd></div>
+            <div><dt>Состояние</dt><dd><Badge condition={entry.condition} /></dd></div>
           </dl>
           <button className="button danger" disabled={busy} onClick={() => {
             if (confirm(`Delete “${entry.name}” (#${id}) and all its photos and history?`)) {
               mutate(path, { method: "DELETE" }, "/equipment");
             }
-          }}>Delete equipment</button>
+          }}>Удалить оборудование</button>
         </section>
         <section className="panel section">
-          <h2>History</h2>
+          <h2>История</h2>
           <ol className="timeline">{entry.history.map((record) => <li key={record.id}>
             <strong>{eventLabels[record.event_type]}</strong>
             <time dateTime={record.occurred_at}>{new Date(record.occurred_at).toLocaleString()}</time>
@@ -301,24 +301,24 @@ function Details({ id }) {
           </li>)}</ol>
         </section>
         <section className="panel section photo-section">
-          <h2>Photos</h2>
+          <h2>Фото</h2>
           <form className="upload" onSubmit={(event) => {
             event.preventDefault();
             mutate(`${path}/photos`, { method: "POST", body: new FormData(event.currentTarget) });
           }}>
-            <label>Add photos<input type="file" name="photos" multiple required accept="image/jpeg,image/png,image/webp,image/gif" />
-              <small>Up to 10 photos, 10 MiB each.</small></label>
+            <label>Добавить фото<input type="file" name="photos" multiple required accept="image/jpeg,image/png,image/webp,image/gif" />
+              <small>До 10 фото, 10 MiB каждое.</small></label>
             <button className="button" disabled={busy}>Upload</button>
           </form>
           {entry.photos.length ? <div className="gallery">{entry.photos.map((photo) => <figure key={photo.id}>
             <a href={photoPath(photo.id)}><img src={photoPath(photo.id)} alt={photo.original_filename} loading="lazy" /></a>
             <figcaption>{photo.original_filename}</figcaption>
             <button className="button danger" disabled={busy} onClick={() => {
-              if (confirm(`Delete photo “${photo.original_filename}”?`)) {
+              if (confirm(`Удалить фото “${photo.original_filename}”?`)) {
                 mutate(`${path}/photos/${photo.id}`, { method: "DELETE" });
               }
-            }}>Delete photo</button>
-          </figure>)}</div> : <p>No photos yet.</p>}
+            }}>Удалить фото</button>
+          </figure>)}</div> : <p>Фото ещё не было добавлено.</p>}
         </section>
       </div>
     </>}</DataState>
@@ -355,10 +355,10 @@ function ListManager({ kind }) {
       event.preventDefault();
       mutate(editing ? `${path}/${editing}` : path, { method: editing ? "PUT" : "POST", body: { name } });
     }}>
-      <label>{editing ? `Rename ${label}` : `New ${label}`}
+      <label>{editing ? `Переименовать ${label}` : `Новый ${label}`}
         <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={200} />
       </label>
-      <button className="button primary" disabled={busy}>{editing ? "Save name" : `Add ${label}`}</button>
+      <button className="button primary" disabled={busy}>{editing ? "Сохранить название" : `Добавить ${label}`}</button>
       {editing && <button type="button" className="button" disabled={busy} onClick={() => {
         setEditing(null); setName(""); setError(null);
       }}>Cancel</button>}
@@ -370,35 +370,35 @@ function ListManager({ kind }) {
     )}</ul>}
     <DataState state={state}>{(entries) => entries.length ? <div className="table-wrap">
       <table>
-        <thead><tr><th>Name</th><th>Equipment in use</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Имя</th><th>Назначенного оборудования</th><th>Действия</th></tr></thead>
         <tbody>{entries.map((entry) => <tr key={entry.id}>
           <td>{entry.name} <small>#{entry.id}</small></td>
           <td>{entry.equipment_count ? <a href={`/equipment?${kind === "locations" ? "location_id" : "employee_id"}=${entry.id}`}>
-            {entry.equipment_count} {entry.equipment_count === 1 ? "item" : "items"}
+            {entry.equipment_count} {entry.equipment_count === 1 ? "шт." : "шт."}
           </a> : "0"}</td>
           <td className="actions">
             <button className="button" disabled={busy} onClick={() => {
               setEditing(entry.id); setName(entry.name); setError(null);
-            }}>Rename</button>
+            }}>Переименовать</button>
             <button className="button danger" disabled={busy} onClick={() => {
-              if (confirm(`Delete “${entry.name}”? Entries in use cannot be deleted.`)) {
+              if (confirm(`Удалить “${entry.name}”? Используемые записи не могут быть удалены.`)) {
                 mutate(`${path}/${entry.id}`, { method: "DELETE" });
               }
-            }}>Delete</button>
+            }}>Удалить</button>
           </td>
         </tr>)}</tbody>
       </table>
-    </div> : <p>No {kind} yet.</p>}</DataState>
+    </div> : <p>Никаких {kind} не было создано.</p>}</DataState>
   </section>;
 }
 
 function Lists() {
   const kind = new URLSearchParams(location.search).get("tab") === "employees" ? "employees" : "locations";
   return <>
-    <Heading title="Lists" />
-    <nav className="tabs" aria-label="List types">
+    <Heading title="Списки" />
+    <nav className="tabs" aria-label="Виды списков">
       {["locations", "employees"].map((entry) => <a href={`/lists?tab=${entry}`} key={entry}
-        aria-current={entry === kind ? "page" : undefined}>{entry === "locations" ? "Locations" : "Employees"}</a>)}
+        aria-current={entry === kind ? "page" : undefined}>{entry === "locations" ? "Местонаходжения" : "Сотрудники"}</a>)}
     </nav>
     <ListManager kind={kind} />
   </>;
@@ -416,9 +416,9 @@ function App() {
 
   return <>
     <header className="top"><div className="shell bar">
-      <a className="brand" href="/">Equipment Inventory</a>
+      <a className="brand" href="/">Учет оборудования</a>
       <nav aria-label="Main navigation">
-        {[["/", "Dashboard"], ["/equipment", "Equipment"], ["/lists", "Lists"]].map(([url, label]) =>
+        {[["/", "Главная"], ["/equipment", "Оборудование"], ["/lists", "Списки"]].map(([url, label]) =>
           <a href={url} key={url} aria-current={path === url || (url !== "/" && path.startsWith(url + "/")) ? "page" : undefined}>{label}</a>
         )}
       </nav>
