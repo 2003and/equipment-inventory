@@ -211,7 +211,7 @@ function EquipmentForm({ existing, lists }) {
     <ErrorMessage error={error} />
     <div className="actions">
       <button className="button primary" disabled={busy}>{busy ? "Сохраняем…" : "Сохранить оборудование"}</button>
-      <a className="button" href={existing ? equipmentPath(existing.id) : "/equipment"}>Cancel</a>
+      <a className="button" href={existing ? equipmentPath(existing.id) : "/equipment"}>Отмена</a>
     </div>
   </form>;
 }
@@ -361,7 +361,7 @@ function ListManager({ kind }) {
       <button className="button primary" disabled={busy}>{editing ? "Сохранить название" : `Добавить ${label}`}</button>
       {editing && <button type="button" className="button" disabled={busy} onClick={() => {
         setEditing(null); setName(""); setError(null);
-      }}>Cancel</button>}
+      }}>Отмена</button>}
     </form>
     <ErrorMessage error={error} />
     {error?.detail?.equipment && <ul className="blocked-items">{error.detail.equipment.map((entry) =>

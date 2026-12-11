@@ -1,30 +1,28 @@
-# Equipment Inventory
+# Учет оборудования
 
-A local-network inventory for individually tracked equipment. The dashboard shows total, working, and broken equipment. The inventory supports search and filters for location, employee, condition, and photo presence. Each item has its own photo gallery and history.
+Веб-приложение, запускающееся локально для записи и отслеживания оборудования. Главная страница показывает количество всего, исправного и неисправного оборудования. Также есть возможность фильтровать оборудование по местонахождению, ответственному сотруднику, состоянию и наличию фотографий. У каждого оборудования есть история и фотогаллерея
 
-## Run locally
+## Запуск локально
 
-Install Docker with the Compose plugin. From this directory, run:
+Установите Docker с плагином Compose. Из этой директории запустите:
 
 ```sh
 docker compose up --build -d
 docker compose ps
 ```
+Откройте `http://localhost:8080` на хосте или `http://HOST_LAN_IP:8080` с другого компьютера в локальной сети. Приложение было сделано без регистрации.
+PostgreSQL запускает `db/init.sql` для инициализации БД при первом запуске. Docker compose держит базу данных и сохраненные фотографии в отдельных именованных volume-ах. Используйте `docker compose down` для остановки приложения с сохранением данных
 
-Open `http://localhost:8080` on the host or `http://HOST_LAN_IP:8080` from another computer on your trusted network. The app has no sign-in. Only the web service publishes a host port. To change it, set `APP_PORT` in a `.env` file next to the Compose file. You can also set `DB_PASSWORD` there before the first start.
+## Использование приложения
 
-PostgreSQL runs `db/init.sql` when the database volume is first created. Compose keeps the database and uploaded photos in separate named volumes. Back up both volumes. Use `docker compose down` to stop the stack while retaining its data.
+- Можно добавлять переиспользуемые местонахождения и сотрудников во вкладке **Списки**. Дубликаты имен сотрудников поддерживаются - для их различения форма отображает ID каждого сотрудника
+- Можно добавлять оборудование с опциональными фото формата JPEG, PNG, WebP или GIF до 10 MiB, до 10 на одно оборудование.
+- Можно редактировать существующее оборудование, изменять фотографии и отслеживать историю изменения (какие действия производились с оборудованием и когда они производились)
+- Удаление оборудования перманентно, удаление местонахождения или сотрудника показывает привязанное оборудование и блокирует удаление прежде чем связи не будут удалены
 
-## Use the inventory
+## Файлы проекта
 
-- Add reusable locations and employees under **Lists**. Duplicate employee names are supported, and the item form shows IDs to distinguish them.
-- Add equipment with optional photos. Use JPEG, PNG, WebP, or GIF files up to 10 MiB each, with up to 10 files per upload.
-- Open an item to edit it, manage photos, or see its history. History records item changes, photo changes, and renames of assigned locations or employees.
-- Deleting an item permanently removes its history and photos. Deleting a location or employee still in use shows links to the affected items. Update those items before trying again.
-
-## Project files
-
-- `docker-compose.yaml` runs the web server, Python API, and PostgreSQL.
-- `db/init.sql` defines the tables, constraints, and indexes.
-- `backend/` contains the FastAPI application. API documentation is available inside the backend container at `/docs`.
-- `frontend/` contains the React application and the Nginx configuration.
+- `docker-compose.yaml` оркестрирует запуск веб-сервера: Python-backend, React-frontend и PostgreSQL.
+- `db/init.sql` определяет таблицы, ограничения и индексы.
+- `backend/` содержит backend на FastAPI. Документация доступна в backend контейнере по эндпоинту `/docs`.
+- `frontend/` содержит React приложение и конфигурацию Nginx.
